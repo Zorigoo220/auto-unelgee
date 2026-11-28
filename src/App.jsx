@@ -1,0 +1,85 @@
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './lib/auth'
+import { useI18n } from './lib/i18n'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import Cases from './pages/Cases'
+import CaseForm from './pages/CaseForm'
+import CaseView from './pages/CaseView'
+import ReportEditor from './pages/ReportEditor'
+import ReportView from './pages/ReportView'
+import Reports from './pages/Reports'
+import Users from './pages/Users'
+import Settings from './pages/Settings'
+import Account from './pages/Account'
+
+function LangToggle() {
+  const { lang, setLang } = useI18n()
+  return (
+    <div className="lang-toggle" role="group" aria-label="Language">
+      <button className={lang === 'mn' ? 'on' : ''} onClick={() => setLang('mn')}>МН</button>
+      <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
+    </div>
+  )
+}
+
+export default function App() {
+  const { session, profile, role, can, signOut } = useAuth()
+  const { t } = useI18n()
+
+  if (session === undefined) return <div className="center-page">{t('loading')}</div>
+  if (!session) return <Login langToggle={<LangToggle />} />
+  if (!profile) return <div className="center-page">{t('loading')}</div>
+  if (role === 'pending') {
+    return (
+      <div className="center-page">
+        <div className="card narrow">
+          <h2>{t('pending_title')}</h2>
+          <p>{t('pending_text')}</p>
+          <button className="btn" onClick={signOut}>{t('logout')}</button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="shell">
+      <aside className="sidebar no-print">
+        <div className="brand">🚗 {t('app_name')}</div>
+        <nav>
+          <NavLink to="/" end>{t('nav_dashboard')}</NavLink>
+          <NavLink to="/cases">{t('nav_cases')}</NavLink>
+          {can.createCase && <NavLink to="/cases/new">+ {t('nav_new_case')}</NavLink>}
+          <NavLink to="/reports">{t('nav_reports')}</NavLink>
+          {can.admin && <NavLink to="/users">{t('nav_users')}</NavLink>}
+          {can.admin && <NavLink to="/settings">{t('nav_settings')}</NavLink>}
+          <NavLink to="/account">{t('nav_account')}</NavLink>
+        </nav>
+        <div className="sidebar-foot">
+          <LangToggle />
+          <div className="who">
+            <strong>{profile.full_name || profile.email}</strong>
+            <span className="badge">{t('role_' + role)}</span>
+          </div>
+          <button className="btn ghost small" onClick={signOut}>{t('logout')}</button>
+        </div>
+      </aside>
+      <main className="content">
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/cases" element={<Cases />} />
+          <Route path="/cases/new" element={can.createCase ? <CaseForm /> : <Navigate to="/cases" />} />
+          <Route path="/cases/:id" element={<CaseView />} />
+          <Route path="/cases/:id/edit" element={<CaseForm />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/reports/:id/edit" element={can.appraise ? <ReportEditor /> : <Navigate to="/reports" />} />
+          <Route path="/reports/:id" element={<ReportView />} />
+          <Route path="/users" element={can.admin ? <Users /> : <Navigate to="/" />} />
+          <Route path="/settings" element={can.admin ? <Settings /> : <Navigate to="/" />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
