@@ -46,6 +46,9 @@ export default function ReportEditor() {
   const delRow = (setter, i) => () => setter((rows) => rows.filter((_, j) => j !== i))
 
   async function save(final = false) {
+    if (busy || locked) return
+    const invalid = [...comps.filter(c => c.price !== '' && c.price != null).map(c => c.price), ...repairs.filter(r => r.name).flatMap(r => [r.qty, r.unit_price, r.labor_hours])].some(n => n !== '' && n != null && (!Number.isFinite(Number(n)) || Number(n) < 0))
+    if (invalid) return setMsg({type:'error', text:lang === 'mn' ? 'Үнэ, тоо хэмжээ, ажлын цаг сөрөг байж болохгүй.' : 'Prices, quantities and hours must be non-negative.'})
     if (v.invalidWeights) return setMsg({type: "error", text: weightMessage(lang)})
     if (final && !confirm(t('finalize_confirm'))) return
     setBusy(true); setMsg(null)
@@ -57,10 +60,12 @@ export default function ReportEditor() {
       ...(final ? { status: 'final', finalized_at: new Date().toISOString() } : {}),
     }
     // children first (RLS allows edits only while report is draft)
-    await supabase.from('comparables').delete().eq('report_id', id)
+    const deletedComps = await supabase.from('comparables').delete().eq('report_id', id)
+    if (deletedComps.error) return fail(deletedComps.error)
     const cRows = strip(comps.filter((c) => c.price !== '' && c.price != null), ['description', 'year', 'mileage', 'price', 'source']).map((c) => ({ ...c, report_id: id }))
     if (cRows.length) { const { error } = await supabase.from('comparables').insert(cRows); if (error) return fail(error) }
-    await supabase.from('repair_items').delete().eq('report_id', id)
+    const deletedRepairs = await supabase.from('repair_items').delete().eq('report_id', id)
+    if (deletedRepairs.error) return fail(deletedRepairs.error)
     const rRows = strip(repairs.filter((r) => r.name), ['category', 'name', 'qty', 'unit_price', 'labor_hours']).map((r) => ({ ...r, qty: r.qty ?? 1, unit_price: r.unit_price ?? 0, labor_hours: r.labor_hours ?? 0, report_id: id }))
     if (rRows.length) { const { error } = await supabase.from('repair_items').insert(rRows); if (error) return fail(error) }
     const { data, error } = await supabase.from('reports').update(upd).eq('id', id).select().single()
@@ -86,7 +91,7 @@ export default function ReportEditor() {
         <Section title={t('report')}>
           <div className="grid3">
             <Field label={t('valuation_date')}><input type="date" value={report.valuation_date || ''} onChange={setR('valuation_date')} /></Field>
-            <Field label={t('new_price')}><input type="number" value={report.new_price ?? ''} onChange={setR('new_price')} placeholder="85000000" /></Field>
+            <Field label={t('new_price')}><input type="number" min="0" value={report.new_price ?? ''} onChange={setR('new_price')} placeholder="85000000" /></Field>
             <Field label={t('condition_grade')}>
               <select value={report.condition_grade || 'good'} onChange={setR('condition_grade')}>
                 {CONDITIONS.map((c) => <option key={c} value={c}>{t('c_' + c)} ({v.params.condition_factors[c]})</option>)}
@@ -105,9 +110,9 @@ export default function ReportEditor() {
                   return (
                     <tr key={i}>
                       <td><input value={c.description || ''} onChange={updRow(setComps, i, 'description')} placeholder="Toyota Prius 30" /></td>
-                      <td><input type="number" value={c.year ?? ''} onChange={updRow(setComps, i, 'year')} className="w-s" /></td>
-                      <td><input type="number" value={c.mileage ?? ''} onChange={updRow(setComps, i, 'mileage')} className="w-m" /></td>
-                      <td><input type="number" value={c.price ?? ''} onChange={updRow(setComps, i, 'price')} className="w-m" /></td>
+                      <td><input type="number" min="0" value={c.year ?? ''} onChange={updRow(setComps, i, 'year')} className="w-s" /></td>
+                      <td><input type="number" min="0" value={c.mileage ?? ''} onChange={updRow(setComps, i, 'mileage')} className="w-m" /></td>
+                      <td><input type="number" min="0" value={c.price ?? ''} onChange={updRow(setComps, i, 'price')} className="w-m" /></td>
                       <td><input value={c.source || ''} onChange={updRow(setComps, i, 'source')} placeholder="unegui.mn" /></td>
                       <td className="num">{fmtMoney(adjusted)}</td>
                       <td><button className="btn ghost small" onClick={delRow(setComps, i)}>×</button></td>
@@ -128,9 +133,9 @@ export default function ReportEditor() {
                   <tr key={i}>
                     <td><select value={r.category} onChange={updRow(setRepairs, i, 'category')}>{['part', 'labor', 'paint', 'other'].map((k) => <option key={k} value={k}>{t('cat_' + k)}</option>)}</select></td>
                     <td><input value={r.name || ''} onChange={updRow(setRepairs, i, 'name')} /></td>
-                    <td><input type="number" value={r.qty ?? ''} onChange={updRow(setRepairs, i, 'qty')} className="w-s" /></td>
-                    <td><input type="number" value={r.unit_price ?? ''} onChange={updRow(setRepairs, i, 'unit_price')} className="w-m" /></td>
-                    <td><input type="number" step="0.5" value={r.labor_hours ?? ''} onChange={updRow(setRepairs, i, 'labor_hours')} className="w-s" /></td>
+                    <td><input type="number" min="0" value={r.qty ?? ''} onChange={updRow(setRepairs, i, 'qty')} className="w-s" /></td>
+                    <td><input type="number" min="0" value={r.unit_price ?? ''} onChange={updRow(setRepairs, i, 'unit_price')} className="w-m" /></td>
+                    <td><input type="number" min="0" step="0.5" value={r.labor_hours ?? ''} onChange={updRow(setRepairs, i, 'labor_hours')} className="w-s" /></td>
                     <td className="num">{fmtMoney(repairLineTotal(r, v.params))}</td>
                     <td><button className="btn ghost small" onClick={delRow(setRepairs, i)}>×</button></td>
                   </tr>
