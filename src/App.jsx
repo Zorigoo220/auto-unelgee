@@ -25,7 +25,7 @@ function LangToggle() {
 
 export default function App() {
   const { session, profile, role, can, signOut } = useAuth()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
 
   if (session === undefined) return <div className="center-page">{t('loading')}</div>
   if (!session) return <Login langToggle={<LangToggle />} />
@@ -47,12 +47,16 @@ export default function App() {
       <aside className="sidebar no-print">
         <div className="brand">🚗 {t('app_name')}</div>
         <nav>
+          <div className="nav-heading">{lang === 'mn' ? 'ҮНДСЭН' : 'WORKSPACE'}</div>
           <NavLink to="/" end>{t('nav_dashboard')}</NavLink>
-          <NavLink to="/cases">{t('nav_cases')}</NavLink>
+          <NavLink to="/cases" end>{t('nav_cases')}</NavLink>
           {can.createCase && <NavLink to="/cases/new">+ {t('nav_new_case')}</NavLink>}
+          <div className="nav-heading">{lang === 'mn' ? 'ТАЙЛАН' : 'REPORTS'}</div>
           <NavLink to="/reports">{t('nav_reports')}</NavLink>
+          {can.admin && <div className="nav-heading">{lang === 'mn' ? 'УДИРДЛАГА' : 'MANAGEMENT'}</div>}
           {can.admin && <NavLink to="/users">{t('nav_users')}</NavLink>}
           {can.admin && <NavLink to="/settings">{t('nav_settings')}</NavLink>}
+          <div className="nav-heading">{lang === 'mn' ? 'ХУВИЙН БҮРТГЭЛ' : 'PERSONAL'}</div>
           <NavLink to="/account">{t('nav_account')}</NavLink>
         </nav>
         <div className="sidebar-foot">
