@@ -10,7 +10,7 @@ import ReportAnalysis from '../components/ReportAnalysis'
 
 export default function ReportView() {
   const { id } = useParams()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { can } = useAuth()
   const [d, setD] = useState(null)
 
@@ -34,12 +34,26 @@ export default function ReportView() {
   const c = r.cases
   const subject = { year: c.manufacture_year, mileage: c.mileage }
 
+  function exportCsv() {
+    const rows = [[t('report'), r.report_no], [t('final_value'), r.final_value ?? v.finalValue], [], [t('r_category'), t('r_name'), t('r_qty'), t('r_unit'), t('r_hours'), t('r_total')], ...reps.map(x => [t('cat_' + x.category), x.name, x.qty, x.unit_price, x.labor_hours, repairLineTotal(x,v.params)]), [], [t('comp_desc'), t('comp_year'), t('comp_mileage'), t('comp_price'), t('comp_adjusted'), t('comp_source')], ...comps.map(x => [x.description,x.year,x.mileage,x.price,adjustComparable(x,subject,v.params),x.source])]
+    const cell = value => {
+      let str = String(value ?? '')
+      if (typeof value !== 'number' && /^[\s]*[=+@-]/.test(str)) str = "'" + str
+      return '"' + str.replaceAll('"','""') + '"'
+    }
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row=>row.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}))
+    const a = document.createElement('a')
+    a.href=url; a.download=String(r.report_no || 'report').replace(/[^a-zA-Z0-9_-]/g,'_')+'.csv'
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+
   return (
     <div className="page report-doc">
       <div className="row between no-print">
         <Link to={`/cases/${c.id}`}>← {t('back')}</Link>
         <div className="row gap">
           {can.appraise && (r.status === 'draft' || can.admin) && <Link className="btn" to={`/reports/${id}/edit`}>{t('edit')}</Link>}
+          <button className="btn" onClick={exportCsv}>{lang === 'mn' ? 'Excel-д нээх CSV' : 'Export CSV'}</button>
           <button className="btn primary" onClick={() => window.print()}>🖨 {t('print')}</button>
         </div>
       </div>
