@@ -130,6 +130,16 @@ export function linearRegression(points) {
 
 // ---- full valuation -------------------------------------------------------
 
+export function validWeights({weight_market: m, weight_cost: c}) {
+  return [m,c,m+c].every(Number.isFinite) && m >= 0 && c >= 0 && m+c > 0
+}
+
+export function weightMessage(lang) {
+  return lang === 'mn'
+    ? 'Хоёр жинг тэгээс багагүй утгаар оруулна уу. Аль нэг нь тэгээс их байх ёстой.'
+    : 'Enter two non-negative weights. At least one must be positive.'
+}
+
 export function computeValuation({ vehicle, report, comparables = [], repairs = [], params }) {
   const p = { ...DEFAULT_PARAMS, ...(params || {}) }
   const age = vehicleAge(vehicle.manufacture_year, report.valuation_date || new Date())
@@ -149,10 +159,11 @@ export function computeValuation({ vehicle, report, comparables = [], repairs = 
   const marketValue = compStats.n ? compStats.mean * cond : null
 
   let weighted = null
-  if (marketValue != null && costValue != null) {
-    const wm = p.weight_market, wc = p.weight_cost, s = wm + wc || 1
-    weighted = (marketValue * wm + costValue * wc) / s
-  } else weighted = marketValue ?? costValue
+  const invalidWeights = !validWeights(p)
+  if (!invalidWeights && marketValue != null && costValue != null) {
+    const wm = p.weight_market, wc = p.weight_cost, s = wm + wc
+    weighted = marketValue * (wm / s) + costValue * (wc / s)
+  } else if (!invalidWeights) weighted = marketValue ?? costValue
 
   const rep = repairSummary(repairs, p)
   const finalValue = weighted == null ? null : Math.max(0, weighted - (p.deduct_repairs ? rep.total : 0))
@@ -163,9 +174,9 @@ export function computeValuation({ vehicle, report, comparables = [], repairs = 
   return {
     params: p,
     age, factors: { depreciation: dep, mileage: mil, condition: cond },
-    costValue, marketValue, weighted,
+    costValue, marketValue, weighted, invalidWeights,
     repair: rep,
-    finalValue: roundTo(finalValue),
+    finalValue: finalValue == null ? null : roundTo(finalValue),
     comparables: adjusted,
     stats: {
       adjusted: compStats,

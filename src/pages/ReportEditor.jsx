@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useI18n, fmtMoney } from '../lib/i18n'
 import { useAuth } from '../lib/auth'
-import { CONDITIONS, adjustComparable, computeValuation, repairLineTotal } from '../lib/valuation'
+import { weightMessage, CONDITIONS, adjustComparable, computeValuation, repairLineTotal } from '../lib/valuation'
 import { Field, Section, StatusBadge } from '../components/ui'
 import ReportAnalysis from '../components/ReportAnalysis'
 
@@ -14,7 +14,7 @@ const strip = (rows, keys) => rows.map((r) => Object.fromEntries(keys.map((k) =>
 export default function ReportEditor() {
   const { id } = useParams()
   const nav = useNavigate()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { can } = useAuth()
   const [report, setReport] = useState(null)
   const [vehicle, setVehicle] = useState(null)
@@ -46,6 +46,7 @@ export default function ReportEditor() {
   const delRow = (setter, i) => () => setter((rows) => rows.filter((_, j) => j !== i))
 
   async function save(final = false) {
+    if (v.invalidWeights) return setMsg({type: "error", text: weightMessage(lang)})
     if (final && !confirm(t('finalize_confirm'))) return
     setBusy(true); setMsg(null)
     const upd = {
@@ -153,7 +154,8 @@ export default function ReportEditor() {
         <ReportAnalysis v={v} vehicle={vehicle} report={report} />
       </Section>
 
-      {msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
+      {v.invalidWeights && <div role="alert" className="alert error">{weightMessage(lang)}</div>}
+      {!v.invalidWeights && msg && <div className={`alert ${msg.type}`}>{msg.text}</div>}
       {!locked && (
         <div className="row gap sticky-actions">
           <button className="btn primary" onClick={() => save(false)} disabled={busy}>{t('save')}</button>
