@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useI18n, fmtMoney } from '../lib/i18n'
 import { describe } from '../lib/valuation'
 import { ChartBox, Kpi, SERIES } from '../components/ui'
+import StudioHero from '../components/StudioHero'
 
 const STATUS = ['draft', 'submitted', 'in_review', 'completed', 'rejected']
 const money = (v) => Math.round(v / 1e6) + 'M'
@@ -10,16 +11,21 @@ const money = (v) => Math.round(v / 1e6) + 'M'
 export default function Dashboard() {
   const { t } = useI18n()
   const [data, setData] = useState(null)
+  const [error,setError] = useState(null)
   const year = new Date().getFullYear()
 
   useEffect(() => {
+    let active=true
+    setError(null)
     Promise.all([
       supabase.from('cases').select('status,make'),
       supabase.from('reports').select('report_year,valuation_date,final_value,repair_total,status,cases(make)').gte('report_year', year - 1),
-    ]).then(([c, r]) => setData({ cases: c.data || [], reports: r.data || [] }))
+    ]).then(([c,r])=>{if(!active)return;if(c.error||r.error)setError(c.error?.message||r.error?.message);else setData({cases:c.data||[],reports:r.data||[]})}).catch(e=>{if(active)setError(e.message)})
+    return()=>{active=false}
   }, [year])
 
-  if (!data) return <div className="page">{t('loading')}</div>
+  if(error)return <div className="page"><StudioHero/><p className="alert error" role="alert">{error}</p></div>
+  if (!data) return <div className="page"><StudioHero/><p>{t('loading')}</p></div>
   const { cases, reports } = data
   const thisYear = reports.filter((r) => r.report_year === year)
   const values = reports.map((r) => Number(r.final_value)).filter((x) => x > 0)
@@ -53,7 +59,7 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <h2>{t('nav_dashboard')}</h2>
+      <StudioHero/>
       <div className="kpis">
         <Kpi label={t('kpi_cases')} value={cases.length} />
         <Kpi label={t('kpi_reports_year')} value={thisYear.length} sub={`AU-${year}-${String(thisYear.length).padStart(4, '0')}`} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../lib/i18n'
+import { useAppearance } from '../lib/appearance'
 import { supabase, BUCKET } from '../lib/supabase'
 import {
   Chart, BarController, BarElement, LineController, LineElement, PointElement, ScatterController,
@@ -10,10 +11,11 @@ Chart.register(BarController, BarElement, LineController, LineElement, PointElem
   DoughnutController, ArcElement, CategoryScale, LinearScale, Tooltip, Legend, Filler)
 
 // Validated categorical palette (fixed order, never cycled)
-export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
+export const SERIES = ['#528ec6', '#c28d66', '#5eaaa1', '#d1b572', '#b49ec8', '#7f9d79', '#8d97bd', '#c77876']
 
 export function ChartBox({ config, height = 260, label }) {
   const ref = useRef(null)
+  const {style}=useAppearance()
   useEffect(() => {
     if (!ref.current) return
     const css = getComputedStyle(document.documentElement)
@@ -30,7 +32,7 @@ export function ChartBox({ config, height = 260, label }) {
       },
     })
     return () => c.destroy()
-  }, [JSON.stringify(config.data), JSON.stringify(config.options?.scales)]) // eslint-disable-line
+  }, [JSON.stringify(config.data), JSON.stringify(config.options?.scales), style]) // eslint-disable-line
   return <div className="chart" style={{ height }}><canvas ref={ref} role="img" aria-label={label} /></div>
 }
 

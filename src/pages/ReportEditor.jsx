@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useI18n, fmtMoney } from '../lib/i18n'
@@ -8,6 +8,7 @@ import { Field, Section, StatusBadge } from '../components/ui'
 import ReportAnalysis from '../components/ReportAnalysis'
 import { MarketEvidence, PartPicker, EstimateAssistant } from '../components/EvidenceTools'
 import { compKey } from '../lib/evidence'
+const VehicleInspector=lazy(()=>import('./VehicleStudio').then(m=>({default:m.VehicleInspector})))
 
 const blankComp = () => ({ description: '', year: '', mileage: '', price: '', source: '' })
 const blankRepair = () => ({ category: 'part', name: '', qty: 1, unit_price: '', labor_hours: 0 })
@@ -26,6 +27,7 @@ function ReportEditorForm({ id }) {
   const [vehicle, setVehicle] = useState(null)
   const [comps, setComps] = useState([])
   const [repairs, setRepairs] = useState([])
+  const [studioOpen,setStudioOpen] = useState(false)
   const [loadError, setLoadError] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -169,6 +171,7 @@ function ReportEditorForm({ id }) {
         </Section>
 
         <Section title={t('repairs')} actions={<button className="btn small" onClick={() => setRepairs((r) => [...r, blankRepair()])}>+ {t('add')}</button>}>
+          {!locked&&<div className="evidence-box"><div className="row between"><h4>{lang==='mn'?'3D кузовын лавлах':'3D body reference'}</h4><button type="button" className="btn small" aria-expanded={studioOpen} onClick={()=>setStudioOpen(v=>!v)}>{studioOpen?(lang==='mn'?'Хаах':'Close'):(lang==='mn'?'3D студи нээх':'Open 3D studio')}</button></div>{studioOpen&&<Suspense fallback={<p>{t('loading')}</p>}><VehicleInspector embedded onAdd={name=>setRepairs(rows=>[...rows,{...blankRepair(),name}])}/></Suspense>}</div>}
           {!locked&&<PartPicker vehicle={vehicle} onAdd={r=>setRepairs(rows=>[...rows.filter(x=>x.name||x.unit_price!==''||Number(x.labor_hours)!==0),r])}/>}
           <div className="table-wrap">
             <table className="edit">

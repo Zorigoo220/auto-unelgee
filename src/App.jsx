@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import { useI18n } from './lib/i18n'
@@ -16,6 +16,9 @@ import Account from './pages/Account'
 import Workspace from './pages/Workspace'
 import PartsCatalog from './pages/PartsCatalog'
 import MarketBank from './pages/MarketBank'
+import { useAppearance } from './lib/appearance'
+import { AppearanceControls, Mark, LineIcon } from './components/Appearance'
+const VehicleStudio=lazy(()=>import('./pages/VehicleStudio'))
 
 function LangToggle() {
   const { lang, setLang } = useI18n()
@@ -32,7 +35,10 @@ export default function App() {
   const { t, lang } = useI18n()
   const [navOpen, setNavOpen] = useState(false)
   const location = useLocation()
+  const {motion}=useAppearance()
+  const surface=useRef(null)
   useEffect(() => setNavOpen(false), [location.pathname])
+  useEffect(()=>{if(motion&&surface.current?.animate){const a=surface.current.animate([{opacity:.68,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:210,easing:'cubic-bezier(.22,.61,.36,1)'});return()=>a.cancel()}},[location.pathname,motion])
 
   if (session === undefined) return <div className="center-page">{t('loading')}</div>
   if (!session) return <Login langToggle={<LangToggle />} />
@@ -52,23 +58,24 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="sidebar no-print">
-        <div className="sidebar-header"><div className="brand">🚗 {t('app_name')}</div><button className="btn small mobile-menu" aria-expanded={navOpen} aria-controls="app-nav" onClick={()=>setNavOpen(v=>!v)}>{lang==='mn'?'Цэс':'Menu'} {navOpen?'−':'+'}</button></div>
+        <div className="sidebar-header"><div className="brand premium-brand"><Mark/><div><strong>{t('app_name')}</strong><span>AUTO ESTIMATE</span></div></div><button className="btn small mobile-menu" aria-expanded={navOpen} aria-controls="app-nav" onClick={()=>setNavOpen(v=>!v)}>{lang==='mn'?'Цэс':'Menu'} {navOpen?'−':'+'}</button></div>
         <nav id="app-nav" className={navOpen?'nav-open':''}>
           <div className="nav-heading">{lang === 'mn' ? 'ҮНДСЭН' : 'WORKSPACE'}</div>
-          <NavLink to="/" end>{t('nav_dashboard')}</NavLink>
-          <NavLink to="/cases" end>{t('nav_cases')}</NavLink>
-          {can.createCase && <NavLink to="/cases/new">+ {t('nav_new_case')}</NavLink>}
+          <NavLink to="/" end><LineIcon name="dashboard"/>{t('nav_dashboard')}</NavLink>
+          <NavLink to="/cases" end><LineIcon name="cases"/>{t('nav_cases')}</NavLink>
+          {can.createCase && <NavLink to="/cases/new"><LineIcon name="plus"/>{t('nav_new_case')}</NavLink>}
           <div className="nav-heading">{lang === 'mn' ? 'ТАЙЛАН' : 'REPORTS'}</div>
-          <NavLink to="/reports">{t('nav_reports')}</NavLink>
+          <NavLink to="/reports"><LineIcon name="reports"/>{t('nav_reports')}</NavLink>
           <div className="nav-heading">{lang === 'mn' ? 'БАГАЖУУД' : 'TOOLS'}</div>
-          <NavLink to="/tools">{lang === 'mn' ? 'Шуурхай үнэлгээ / VIN' : 'Quick estimate / VIN'}</NavLink>
-          <NavLink to="/parts">{lang === 'mn' ? 'Сэлбэгийн сан' : 'Parts catalog'}</NavLink>
-          <NavLink to="/market">{lang === 'mn' ? 'Зах зээлийн үнийн сан' : 'Market price bank'}</NavLink>
+          <NavLink to="/tools"><LineIcon name="tools"/>{lang === 'mn' ? 'Шуурхай үнэлгээ / VIN' : 'Quick estimate / VIN'}</NavLink>
+          <NavLink to="/parts"><LineIcon name="parts"/>{lang === 'mn' ? 'Сэлбэгийн сан' : 'Parts catalog'}</NavLink>
+          <NavLink to="/market"><LineIcon name="market"/>{lang === 'mn' ? 'Зах зээлийн үнийн сан' : 'Market price bank'}</NavLink>
+          <NavLink to="/studio"><LineIcon name="studio"/>{lang==='mn'?'3D кузовын студи':'3D vehicle studio'}</NavLink>
           {can.admin && <div className="nav-heading">{lang === 'mn' ? 'УДИРДЛАГА' : 'MANAGEMENT'}</div>}
-          {can.admin && <NavLink to="/users">{t('nav_users')}</NavLink>}
-          {can.admin && <NavLink to="/settings">{t('nav_settings')}</NavLink>}
+          {can.admin && <NavLink to="/users"><LineIcon name="users"/>{t('nav_users')}</NavLink>}
+          {can.admin && <NavLink to="/settings"><LineIcon name="settings"/>{t('nav_settings')}</NavLink>}
           <div className="nav-heading">{lang === 'mn' ? 'ХУВИЙН БҮРТГЭЛ' : 'PERSONAL'}</div>
-          <NavLink to="/account">{t('nav_account')}</NavLink>
+          <NavLink to="/account"><LineIcon name="account"/>{t('nav_account')}</NavLink>
         </nav>
         <div className="sidebar-foot">
           <LangToggle />
@@ -80,6 +87,9 @@ export default function App() {
         </div>
       </aside>
       <main className="content">
+        <header className="workspace-topbar no-print"><div className="topbar-label"><span className="signal-dot"/> <span>{lang==='mn'?'ҮНЭЛГЭЭНИЙ АЖЛЫН ОРОН ЗАЙ':'APPRAISAL WORKSPACE'}</span></div><AppearanceControls/></header>
+        <div className="route-surface" ref={surface}>
+        <Suspense fallback={<div className="page">{t('loading')}</div>}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/cases" element={<Cases />} />
@@ -95,8 +105,11 @@ export default function App() {
           <Route path="/tools" element={<Workspace />} />
           <Route path="/parts" element={<PartsCatalog />} />
           <Route path="/market" element={<MarketBank />} />
+          <Route path="/studio" element={<VehicleStudio />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        </Suspense>
+        </div>
       </main>
     </div>
   )
