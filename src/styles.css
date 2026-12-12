@@ -254,3 +254,13 @@ input[type=checkbox] { width:auto; }
   .report-doc .report-head { margin-top:0; break-inside:avoid; }
   .report-doc .lightbox { display:none!important; }
 }
+
+.evidence-box { padding:10px; margin:8px 0 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); min-width:0; }
+.evidence-box h4 { margin:0 0 6px; color:var(--text); }
+.evidence-box p { margin:6px 0; }
+.evidence-box .table-wrap { max-height:360px; overflow:auto; }
+.evidence-box .table-wrap table { min-width:650px; }
+.evidence-box .table-wrap th { position:sticky; top:0; z-index:1; }
+.source-cell { min-width:140px; max-width:320px; overflow-wrap:anywhere; font-size:12px; }
+.quality-list { padding-left:20px; margin:6px 0; }
+@media print { .evidence-box { display:none!important; } }

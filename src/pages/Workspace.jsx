@@ -3,11 +3,13 @@ import { useI18n, fmtMoney } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_PARAMS, CONDITIONS, computeValuation, adjustComparable, repairLineTotal } from '../lib/valuation'
 import { Field, Section, Kpi } from '../components/ui'
-import { normalizeVin, isStandardVin, nonNegative, downloadCsv } from '../lib/workspace'
+import { nonNegative, downloadCsv } from '../lib/workspace'
+import { VinLookup, MarketEvidence, PartPicker, EstimateAssistant } from '../components/EvidenceTools'
+import { compKey } from '../lib/evidence'
 
 const blankComp = () => ({description:'', year:'', mileage:'', price:'', source:''})
 const blankPart = () => ({category:'part', name:'', qty:1, unit_price:'', labor_hours:0})
-const blankForm = () => ({manufacture_year:'', mileage:'', new_price:'', condition_grade:'good'})
+const blankForm = () => ({make:'', model:'', manufacture_year:'', mileage:'', new_price:'', condition_grade:'good'})
 export default function Workspace() {
   const {t, lang} = useI18n()
   const tr = (mn,en) => lang === 'mn' ? mn : en
@@ -17,7 +19,6 @@ export default function Workspace() {
   const [vin,setVin] = useState('')
   const [params,setParams] = useState(null)
   const [settingsError,setSettingsError] = useState(false)
-  const [checked,setChecked] = useState(false)
   useEffect(() => {
     let active = true
     supabase.from('settings').select('value').eq('key','valuation').maybeSingle().then(({data,error}) => {
@@ -43,18 +44,17 @@ export default function Workspace() {
   const numInput = (value,onChange,label,extra={}) => <input type="number" min="0" step="any" value={value} onChange={onChange} aria-label={label} {...extra}/>
   function exportResult() {
     if(!v || v.invalidWeights || v.finalValue==null) return
-    downloadCsv('quick-estimate',[[tr('Урьдчилсан тооцоо (албан ёсны тайлан биш)','Preliminary estimate (not an official report)')],[t('manufacture_year'),form.manufacture_year],[t('mileage'),form.mileage],[t('new_price'),form.new_price],[t('cost_value'),v.costValue],[t('market_value'),v.marketValue],[t('repair_total'),v.repair.total],[t('final_value'),v.finalValue],[],[t('comp_desc'),t('comp_year'),t('comp_mileage'),t('comp_price'),t('comp_adjusted'),t('comp_source')],...compRows.map(r=>[r.description,r.year,r.mileage,Number(r.price),adjustComparable(r,{year:form.manufacture_year,mileage:form.mileage},v.params),r.source]),[],[t('r_name'),t('r_qty'),t('r_unit'),t('r_hours'),t('r_total')],...partRows.map(r=>[r.name,r.qty,r.unit_price,r.labor_hours,repairLineTotal(r,v.params)])])
+    downloadCsv('quick-estimate',[[tr('Урьдчилсан тооцоо (албан ёсны тайлан биш)','Preliminary estimate (not an official report)')],[t('make'),form.make],[t('model'),form.model],[t('manufacture_year'),form.manufacture_year],[t('mileage'),form.mileage],[t('new_price'),form.new_price],[t('cost_value'),v.costValue],[t('market_value'),v.marketValue],[t('repair_total'),v.repair.total],[t('final_value'),v.finalValue],[],[t('comp_desc'),t('comp_year'),t('comp_mileage'),t('comp_price'),t('comp_adjusted'),t('comp_source')],...compRows.map(r=>[r.description,r.year,r.mileage,Number(r.price),adjustComparable(r,{year:form.manufacture_year,mileage:form.mileage},v.params),r.source]),[],[t('r_name'),t('r_qty'),t('r_unit'),t('r_hours'),t('r_total')],...partRows.map(r=>[r.name,r.qty,r.unit_price,r.labor_hours,repairLineTotal(r,v.params)])])
   }
   return <div className="page">
-    <div className="row between wrap"><h2>{tr('Үнэлгээний багажууд','Estimator tools')}</h2><button className="btn small" onClick={()=>{setForm(blankForm());setComps([blankComp()]);setParts([blankPart()]);setVin('');setChecked(false)}}>{tr('Шинээр эхлэх','Reset')}</button></div>
+    <div className="row between wrap"><h2>{tr('Үнэлгээний багажууд','Estimator tools')}</h2><button className="btn small" onClick={()=>{setForm(blankForm());setComps([blankComp()]);setParts([blankPart()]);setVin('')}}>{tr('Шинээр эхлэх','Reset')}</button></div>
     <p className="muted">{tr('Хэрэг үүсгэхгүйгээр үнэ, зах зээлийн жишиг, засварын зардлыг туршиж тооцно. Мэдээлэл хадгалагдахгүй.','Try vehicle values, market comparisons and repair costs without creating a case. Inputs are not saved.')}</p>
-    <Section title={tr('VIN дугаарын формат шалгах','VIN format check')}>
-      <div className="row gap wrap"><input className="vin-input" value={vin} onChange={e=>{setVin(normalizeVin(e.target.value));setChecked(false)}} placeholder="17-character VIN" aria-label="VIN" autoComplete="off"/><button className="btn" onClick={()=>setChecked(true)} disabled={!vin}>{tr('Шалгах','Check')}</button></div>
-      {checked && <p role="status" className={'alert '+(isStandardVin(vin)?'ok':'info')}>{isStandardVin(vin)?tr('17 тэмдэгттэй VIN-ийн формат тохирч байна. Энэ нь автомашины бүртгэл, түүхийг баталгаажуулахгүй.','The 17-character VIN format is valid. This does not verify the vehicle registration or history.'):tr('Стандарт VIN нь 17 тэмдэгттэй бөгөөд I, O, Q үсэггүй. Япон явах эд ангийн дугаар өөр форматтай байж болно.','A standard VIN has 17 characters and excludes I, O and Q. Japanese chassis numbers may use a different format.')}</p>}
-    </Section>
+    <Section title="VIN"><VinLookup vin={vin} setVin={setVin} onApply={r=>setForm(f=>({...f,make:r.make,model:r.model}))}/></Section>
     <Section title={tr('Шуурхай урьдчилсан үнэлгээ','Quick preliminary estimate')}>
       {settingsError && <p className="alert info">{tr('Байгууллагын параметр ачаалагдаагүй тул үндсэн параметрээр тооцож байна.','Organization parameters unavailable; default parameters are used.')}</p>}
       <div className="grid3">
+        <Field label={t('make')}><input value={form.make} onChange={update('make')}/></Field>
+        <Field label={t('model')}><input value={form.model} onChange={update('model')}/></Field>
         <Field label={t('manufacture_year')}>{numInput(form.manufacture_year,update('manufacture_year'),t('manufacture_year'),{min:1886,max:maxYear,step:1})}</Field>
         <Field label={t('mileage')}>{numInput(form.mileage,update('mileage'),t('mileage'),{step:1})}</Field>
         <Field label={t('new_price')}>{numInput(form.new_price,update('new_price'),t('new_price'))}</Field>
@@ -62,6 +62,7 @@ export default function Workspace() {
       </div>
     </Section>
     <Section title={t('comparables')} actions={<button className="btn small" onClick={()=>setComps(r=>[...r,blankComp()])}>+ {t('add')}</button>}>
+      <MarketEvidence vehicle={form} existing={comps} onAdd={r=>setComps(rows=>rows.some(x=>compKey(x)===compKey(r))?rows:[...rows.filter(x=>x.description||x.price!==''||x.source||x.year!==''||x.mileage!==''),r])}/>
       <p className="muted small">{tr('Бодит зарын үнэ, он, гүйлт, эх сурвалжаа өөрөө оруулна.','Enter verified listing prices, model years, mileage and sources yourself.')}</p>
       <div className="table-wrap"><table className="edit workspace-table"><thead><tr>{['comp_desc','comp_year','comp_mileage','comp_price','comp_source','comp_adjusted'].map(k=><th key={k}>{t(k)}</th>)}<th/></tr></thead><tbody>
       {comps.map((r,i)=><tr key={i}>
@@ -75,6 +76,7 @@ export default function Workspace() {
       </tr>)}</tbody></table></div>
     </Section>
     <Section title={t('repairs')} actions={<button className="btn small" onClick={()=>setParts(r=>[...r,blankPart()])}>+ {t('add')}</button>}>
+      <PartPicker vehicle={form} onAdd={r=>setParts(rows=>[...rows.filter(x=>x.name||x.unit_price!==''||Number(x.labor_hours)!==0),r])}/>
       <div className="table-wrap"><table className="edit workspace-table"><thead><tr>{['r_category','r_name','r_qty','r_unit','r_hours','r_total'].map(k=><th key={k}>{t(k)}</th>)}<th/></tr></thead><tbody>
       {parts.map((r,i)=><tr key={i}>
         <td><select aria-label={t('r_category')} value={r.category} onChange={edit(setParts,i,'category')}>{['part','labor','paint','other'].map(c=><option key={c} value={c}>{t('cat_'+c)}</option>)}</select></td>
@@ -86,6 +88,7 @@ export default function Workspace() {
         <td><button className="btn small danger" aria-label={t('delete')} onClick={()=>remove(setParts,i)}>×</button></td>
       </tr>)}</tbody></table></div>
     </Section>
+    <Section title={tr('Үнэлгээний туслах','Estimate assistant')}><EstimateAssistant vehicle={form} report={form} comps={compRows} valuation={v}/></Section>
     {!valid && <div className="alert error" role="alert">{tr('Оруулсан он, үнэ, гүйлт, сэлбэгийн нэр, тоо хэмжээ болон ажлын цагийг шалгана уу.','Check model years, prices, mileage, part names, quantities and labor hours.')}</div>}
     {!hasBasis && <p className="muted">{tr('Тооцоо гаргахын тулд суурь үнэ эсвэл нэгээс дээш жишиг үнэ оруулна уу.','Enter a positive base price or at least one comparable price.')}</p>}
     {v?.invalidWeights && <div className="alert error">{tr('Аргын жинг тохиргооноос шалгана уу.','Check the valuation method weights in settings.')}</div>}

@@ -6,6 +6,8 @@ import { useAuth } from '../lib/auth'
 import { weightMessage, CONDITIONS, adjustComparable, computeValuation, repairLineTotal } from '../lib/valuation'
 import { Field, Section, StatusBadge } from '../components/ui'
 import ReportAnalysis from '../components/ReportAnalysis'
+import { MarketEvidence, PartPicker, EstimateAssistant } from '../components/EvidenceTools'
+import { compKey } from '../lib/evidence'
 
 const blankComp = () => ({ description: '', year: '', mileage: '', price: '', source: '' })
 const blankRepair = () => ({ category: 'part', name: '', qty: 1, unit_price: '', labor_hours: 0 })
@@ -142,6 +144,7 @@ function ReportEditorForm({ id }) {
         </Section>
 
         <Section title={t('comparables')} actions={<button className="btn small" onClick={() => setComps((r) => [...r, blankComp()])}>+ {t('add')}</button>}>
+          {!locked&&<MarketEvidence vehicle={vehicle} reportId={id} asOf={report.valuation_date} existing={comps} onAdd={r=>setComps(rows=>rows.some(x=>compKey(x)===compKey(r))?rows:[...rows.filter(x=>x.description||x.source||x.price!==''||x.year!==''||x.mileage!==''),r])}/>}
           <div className="table-wrap">
             <table className="edit">
               <thead><tr><th>{t('comp_desc')}</th><th>{t('comp_year')}</th><th>{t('comp_mileage')}</th><th>{t('comp_price')}</th><th>{t('comp_source')}</th><th>{t('comp_adjusted')}</th><th /></tr></thead>
@@ -166,6 +169,7 @@ function ReportEditorForm({ id }) {
         </Section>
 
         <Section title={t('repairs')} actions={<button className="btn small" onClick={() => setRepairs((r) => [...r, blankRepair()])}>+ {t('add')}</button>}>
+          {!locked&&<PartPicker vehicle={vehicle} onAdd={r=>setRepairs(rows=>[...rows.filter(x=>x.name||x.unit_price!==''||Number(x.labor_hours)!==0),r])}/>}
           <div className="table-wrap">
             <table className="edit">
               <thead><tr><th>{t('r_category')}</th><th>{t('r_name')}</th><th>{t('r_qty')}</th><th>{t('r_unit')}</th><th>{t('r_hours')}</th><th>{t('r_total')}</th><th /></tr></thead>
@@ -192,6 +196,7 @@ function ReportEditorForm({ id }) {
         </Section>
 
         <Section title={t('conclusion')}>
+          {!locked&&<EstimateAssistant vehicle={vehicle} report={report} comps={comps} valuation={v} onApply={text=>setReport(r=>({...r,conclusion:[r.conclusion,text].filter(Boolean).join('\n\n')}))}/>}
           <textarea rows={4} value={report.conclusion || ''} onChange={setR('conclusion')} />
         </Section>
       </fieldset>

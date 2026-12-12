@@ -5,6 +5,7 @@ import { useI18n } from '../lib/i18n'
 import { useAuth } from '../lib/auth'
 import { OPTIONS, OWNER_FIELDS, VEHICLE_FIELDS } from '../lib/fields'
 import { Field, FileGallery, FileUploader, Section } from '../components/ui'
+import { VinLookup } from '../components/EvidenceTools'
 
 const NUMERIC = new Set(VEHICLE_FIELDS.filter(([, ty]) => ty === 'number').map(([k]) => k))
 
@@ -91,6 +92,7 @@ export default function CaseForm() {
 
       <Section title={t('sec_vehicle')} actions={<button className="btn small" onClick={khur} disabled={!form.plate_number && !form.vin}>⇩ {t('khur_fetch')}</button>}>
         <div className="grid3">{VEHICLE_FIELDS.map(renderField)}</div>
+        <VinLookup vin={form.vin} embedded onApply={r=>setForm(f=>({...f,make:f.make||r.make,model:f.model||r.model,trim:f.trim||r.trim||'',engine_cc:f.engine_cc||r.engine_cc||''}))}/>
       </Section>
 
       <Section title={t('sec_owner')}>

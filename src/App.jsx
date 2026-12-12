@@ -14,6 +14,7 @@ import Users from './pages/Users'
 import Settings from './pages/Settings'
 import Account from './pages/Account'
 import Workspace from './pages/Workspace'
+import PartsCatalog from './pages/PartsCatalog'
 
 function LangToggle() {
   const { lang, setLang } = useI18n()
@@ -60,6 +61,7 @@ export default function App() {
           <NavLink to="/reports">{t('nav_reports')}</NavLink>
           <div className="nav-heading">{lang === 'mn' ? 'БАГАЖУУД' : 'TOOLS'}</div>
           <NavLink to="/tools">{lang === 'mn' ? 'Шуурхай үнэлгээ / VIN' : 'Quick estimate / VIN'}</NavLink>
+          <NavLink to="/parts">{lang === 'mn' ? 'Сэлбэгийн сан' : 'Parts catalog'}</NavLink>
           {can.admin && <div className="nav-heading">{lang === 'mn' ? 'УДИРДЛАГА' : 'MANAGEMENT'}</div>}
           {can.admin && <NavLink to="/users">{t('nav_users')}</NavLink>}
           {can.admin && <NavLink to="/settings">{t('nav_settings')}</NavLink>}
@@ -89,6 +91,7 @@ export default function App() {
           <Route path="/settings" element={can.admin ? <Settings /> : <Navigate to="/" />} />
           <Route path="/account" element={<Account />} />
           <Route path="/tools" element={<Workspace />} />
+          <Route path="/parts" element={<PartsCatalog />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
