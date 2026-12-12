@@ -1,4 +1,5 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth'
 import { useI18n } from './lib/i18n'
 import Login from './pages/Login'
@@ -12,6 +13,7 @@ import Reports from './pages/Reports'
 import Users from './pages/Users'
 import Settings from './pages/Settings'
 import Account from './pages/Account'
+import Workspace from './pages/Workspace'
 
 function LangToggle() {
   const { lang, setLang } = useI18n()
@@ -26,6 +28,9 @@ function LangToggle() {
 export default function App() {
   const { session, profile, role, can, signOut } = useAuth()
   const { t, lang } = useI18n()
+  const [navOpen, setNavOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => setNavOpen(false), [location.pathname])
 
   if (session === undefined) return <div className="center-page">{t('loading')}</div>
   if (!session) return <Login langToggle={<LangToggle />} />
@@ -45,14 +50,16 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="sidebar no-print">
-        <div className="brand">🚗 {t('app_name')}</div>
-        <nav>
+        <div className="sidebar-header"><div className="brand">🚗 {t('app_name')}</div><button className="btn small mobile-menu" aria-expanded={navOpen} aria-controls="app-nav" onClick={()=>setNavOpen(v=>!v)}>{lang==='mn'?'Цэс':'Menu'} {navOpen?'−':'+'}</button></div>
+        <nav id="app-nav" className={navOpen?'nav-open':''}>
           <div className="nav-heading">{lang === 'mn' ? 'ҮНДСЭН' : 'WORKSPACE'}</div>
           <NavLink to="/" end>{t('nav_dashboard')}</NavLink>
           <NavLink to="/cases" end>{t('nav_cases')}</NavLink>
           {can.createCase && <NavLink to="/cases/new">+ {t('nav_new_case')}</NavLink>}
           <div className="nav-heading">{lang === 'mn' ? 'ТАЙЛАН' : 'REPORTS'}</div>
           <NavLink to="/reports">{t('nav_reports')}</NavLink>
+          <div className="nav-heading">{lang === 'mn' ? 'БАГАЖУУД' : 'TOOLS'}</div>
+          <NavLink to="/tools">{lang === 'mn' ? 'Шуурхай үнэлгээ / VIN' : 'Quick estimate / VIN'}</NavLink>
           {can.admin && <div className="nav-heading">{lang === 'mn' ? 'УДИРДЛАГА' : 'MANAGEMENT'}</div>}
           {can.admin && <NavLink to="/users">{t('nav_users')}</NavLink>}
           {can.admin && <NavLink to="/settings">{t('nav_settings')}</NavLink>}
@@ -81,6 +88,7 @@ export default function App() {
           <Route path="/users" element={can.admin ? <Users /> : <Navigate to="/" />} />
           <Route path="/settings" element={can.admin ? <Settings /> : <Navigate to="/" />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/tools" element={<Workspace />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>

@@ -11,11 +11,15 @@ export default function Cases() {
   const [rows, setRows] = useState(null)
   const [q, setQ] = useState('')
   const [st, setSt] = useState('')
+  const [error,setError] = useState(null)
 
   useEffect(() => {
+    let active = true
+    setRows(null); setError(null)
     let query = supabase.from('cases').select('id,status,plate_number,vin,make,model,manufacture_year,owner_name,created_at,reports(report_no)').order('created_at', { ascending: false }).limit(500)
     if (st) query = query.eq('status', st)
-    query.then(({ data }) => setRows(data || []))
+    query.then(({data,error})=>{if(active){setError(error?.message || null);setRows(data || [])}})
+    return ()=>{active=false}
   }, [st])
 
   const filtered = (rows || []).filter((r) => !q || [r.plate_number, r.vin, r.make, r.model, r.owner_name, ...(r.reports || []).map((x) => x.report_no)]
@@ -31,7 +35,7 @@ export default function Cases() {
           {STATUSES.map((s) => <option key={s} value={s}>{t('st_' + s)}</option>)}
         </select>
       </div>
-      {!rows ? <p>{t('loading')}</p> : (
+      {error ? <div role="alert" className="alert error">{error}</div> : !rows ? <p>{t('loading')}</p> : (
         <div className="table-wrap card">
           <table>
             <thead><tr><th>{t('plate_number')}</th><th>{t('make')} / {t('model')}</th><th>{t('manufacture_year')}</th><th>{t('owner_name')}</th><th>{t('report_no')}</th><th>{t('status')}</th><th>{t('created')}</th></tr></thead>

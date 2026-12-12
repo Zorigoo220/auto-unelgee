@@ -7,28 +7,39 @@ import { computeValuation, repairLineTotal, adjustComparable } from '../lib/valu
 import { OWNER_FIELDS, VEHICLE_FIELDS, displayValue } from '../lib/fields'
 import { FileGallery, StatusBadge } from '../components/ui'
 import ReportAnalysis from '../components/ReportAnalysis'
+import { downloadCsv } from '../lib/workspace'
 
 export default function ReportView() {
   const { id } = useParams()
   const { t, lang } = useI18n()
   const { can } = useAuth()
   const [d, setD] = useState(null)
+  const [loadError,setLoadError] = useState(null)
 
   useEffect(() => {
-    (async () => {
-      const { data: r } = await supabase.from('reports').select('*, cases(*), appraiser:profiles!reports_appraiser_id_fkey(full_name)').eq('id', id).single()
-      if (!r) return
-      const [{ data: comps }, { data: reps }, { data: files }, { data: brand }] = await Promise.all([
-        supabase.from('comparables').select('*').eq('report_id', id).order('created_at'),
-        supabase.from('repair_items').select('*').eq('report_id', id).order('created_at'),
-        supabase.from('case_files').select('*').eq('case_id', r.case_id).eq('kind', 'photo').order('created_at'),
-        supabase.from('settings').select('value').eq('key', 'branding').single(),
-      ])
-      setD({ r, comps: comps || [], reps: reps || [], photos: files || [], brand: brand?.value || {} })
+    let active = true
+    setD(null); setLoadError(null)
+    ;(async () => {
+      try {
+        const result = await supabase.from('reports').select('*, cases(*), appraiser:profiles!reports_appraiser_id_fkey(full_name)').eq('id', id).single()
+        if (result.error || !result.data?.cases) throw new Error(result.error?.message || 'Report unavailable')
+        const r = result.data
+        const [comps, reps, files, brand] = await Promise.all([
+          supabase.from('comparables').select('*').eq('report_id', id).order('created_at'),
+          supabase.from('repair_items').select('*').eq('report_id', id).order('created_at'),
+          supabase.from('case_files').select('*').eq('case_id', r.case_id).eq('kind', 'photo').order('created_at'),
+          supabase.from('settings').select('value').eq('key', 'branding').maybeSingle(),
+        ])
+        const error = comps.error || reps.error || files.error || brand.error
+        if(error) throw new Error(error.message)
+        if(active) setD({r,comps:comps.data || [],reps:reps.data || [],photos:files.data || [],brand:brand.data?.value || {}})
+      } catch(error) { if(active) setLoadError(error.message || 'Report unavailable') }
     })()
+    return () => { active = false }
   }, [id])
 
   const v = useMemo(() => d && computeValuation({ vehicle: d.r.cases, report: d.r, comparables: d.comps, repairs: d.reps, params: d.r.params }), [d])
+  if (loadError) return <div className="page"><div role="alert" className="alert error">{lang==='mn'?'Тайланг бүрэн ачаалж чадсангүй.':'Could not load the complete report.'} {loadError}</div><Link to="/reports">{t('back')}</Link></div>
   if (!d) return <div className="page">{t('loading')}</div>
   const { r, comps, reps, photos, brand } = d
   const c = r.cases
@@ -36,22 +47,14 @@ export default function ReportView() {
 
   function exportCsv() {
     const rows = [[t('report'), r.report_no], [t('final_value'), r.final_value ?? v.finalValue], [], [t('r_category'), t('r_name'), t('r_qty'), t('r_unit'), t('r_hours'), t('r_total')], ...reps.map(x => [t('cat_' + x.category), x.name, x.qty, x.unit_price, x.labor_hours, repairLineTotal(x,v.params)]), [], [t('comp_desc'), t('comp_year'), t('comp_mileage'), t('comp_price'), t('comp_adjusted'), t('comp_source')], ...comps.map(x => [x.description,x.year,x.mileage,x.price,adjustComparable(x,subject,v.params),x.source])]
-    const cell = value => {
-      let str = String(value ?? '')
-      if (typeof value !== 'number' && /^[\s]*[=+@-]/.test(str)) str = "'" + str
-      return '"' + str.replaceAll('"','""') + '"'
-    }
-    const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row=>row.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}))
-    const a = document.createElement('a')
-    a.href=url; a.download=String(r.report_no || 'report').replace(/[^a-zA-Z0-9_-]/g,'_')+'.csv'
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000)
+    downloadCsv(r.report_no || 'report', rows)
   }
 
   return (
     <div className="page report-doc">
       <div className="row between no-print">
         <Link to={`/cases/${c.id}`}>← {t('back')}</Link>
-        <div className="row gap">
+        <div className="row gap wrap">
           {can.appraise && (r.status === 'draft' || can.admin) && <Link className="btn" to={`/reports/${id}/edit`}>{t('edit')}</Link>}
           <button className="btn" onClick={exportCsv}>{lang === 'mn' ? 'Excel-д нээх CSV' : 'Export CSV'}</button>
           <button className="btn primary" onClick={() => window.print()}>🖨 {t('print')}</button>

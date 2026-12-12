@@ -88,6 +88,8 @@ function ReportEditorForm({ id }) {
     if (busy || locked) return
     const invalid = [...comps.filter(c => c.price !== '' && c.price != null).map(c => c.price), ...repairs.filter(r => r.name).flatMap(r => [r.qty, r.unit_price, r.labor_hours])].some(n => n !== '' && n != null && (!Number.isFinite(Number(n)) || Number(n) < 0))
     if (invalid) return setMsg({type:'error', text:lang === 'mn' ? 'Үнэ, тоо хэмжээ, ажлын цаг сөрөг байж болохгүй.' : 'Prices, quantities and hours must be non-negative.'})
+    if (report.new_price !== '' && report.new_price != null && (!Number.isFinite(Number(report.new_price)) || Number(report.new_price) < 0)) return setMsg({type:'error',text:lang==='mn'?'Суурь үнэ сөрөг байж болохгүй.':'Base price must be non-negative.'})
+    if (final && v.finalValue == null) return setMsg({type:'error',text:lang==='mn'?'Үнэлгээний үр дүн гараагүй байна.':'An estimate is required before finalizing.'})
     if (v.invalidWeights) return setMsg({type: "error", text: weightMessage(lang)})
     if (final && !confirm(t('finalize_confirm'))) return
     setBusy(true); setMsg(null)
