@@ -3,13 +3,15 @@ import { supabase } from '../lib/supabase'
 import { useI18n, fmtMoney } from '../lib/i18n'
 import { describe } from '../lib/valuation'
 import { ChartBox, Kpi, SERIES } from '../components/ui'
-import StudioHero from '../components/StudioHero'
+import StudioHero, { QuickLinks } from '../components/StudioHero'
+import {Link} from 'react-router-dom'
 
 const STATUS = ['draft', 'submitted', 'in_review', 'completed', 'rejected']
 const money = (v) => Math.round(v / 1e6) + 'M'
 
 export default function Dashboard() {
-  const { t } = useI18n()
+  const { t,lang } = useI18n()
+  const mn=lang==='mn'
   const [data, setData] = useState(null)
   const [error,setError] = useState(null)
   const year = new Date().getFullYear()
@@ -24,8 +26,8 @@ export default function Dashboard() {
     return()=>{active=false}
   }, [year])
 
-  if(error)return <div className="page"><StudioHero/><p className="alert error" role="alert">{error}</p></div>
-  if (!data) return <div className="page"><StudioHero/><p>{t('loading')}</p></div>
+  if(error)return <div className="page drive-dashboard"><StudioHero/><QuickLinks/><p className="alert error" role="alert">{error}</p></div>
+  if (!data) return <div className="page drive-dashboard"><StudioHero/><QuickLinks/><p>{t('loading')}</p></div>
   const { cases, reports } = data
   const thisYear = reports.filter((r) => r.report_year === year)
   const values = reports.map((r) => Number(r.final_value)).filter((x) => x > 0)
@@ -58,15 +60,18 @@ export default function Dashboard() {
   const statusCounts = STATUS.map((s) => cases.filter((c) => c.status === s).length)
 
   return (
-    <div className="page">
+    <div className="page drive-dashboard">
       <StudioHero/>
+      <QuickLinks/>
+      <div className="dashboard-section-heading"><h2>{mn?"Ажлын үзүүлэлт":"Overview"}</h2><span>{year}</span></div>
       <div className="kpis">
         <Kpi label={t('kpi_cases')} value={cases.length} />
-        <Kpi label={t('kpi_reports_year')} value={thisYear.length} sub={`AU-${year}-${String(thisYear.length).padStart(4, '0')}`} />
+        <Kpi label={t('kpi_reports_year')} value={thisYear.length} />
         <Kpi label={t('kpi_avg_value')} value={fmtMoney(valStats.mean)} sub={valStats.n ? `${t('median')}: ${fmtMoney(valStats.median)}` : null} />
         <Kpi label={t('kpi_avg_repair')} value={fmtMoney(repStats.mean)} />
       </div>
-      <div className="grid2 charts">
+      <div className="dashboard-section-heading"><h2>{mn?"Статистик":"Analytics"}</h2><span>{year}</span></div>
+      {!cases.length&&!reports.length?<section className="card dashboard-empty"><div className="empty-icon"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 4v16h16M8 15l4-4 3 2 5-6"/></svg></div><h3>{mn?"Одоогоор бүртгэл алга":"No records yet"}</h3><p className="muted">{mn?"Үнэлгээний мэдээлэл бүртгэгдсэнээр статистик энд харагдана.":"Analytics will appear when appraisal records are available."}</p><Link className="btn small" to="/cases">{t("nav_cases")}</Link></section>:<div className="grid2 charts">
         <div className="card inner">
           <h4>{t('ch_monthly')} ({year})</h4>
           <ChartBox label={t('ch_monthly')} config={{
@@ -99,7 +104,7 @@ export default function Dashboard() {
             options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
           }} /> : <p className="muted">{t('none')}</p>}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

@@ -49,3 +49,4 @@ Obsidian, Titanium and Crystal themes, compact workspace navigation, and optiona
 
 
 Studio 3.1 replaces the reference vehicle ray-march with an original curved mesh fastback and real surface normals, multi-spoke wheels, glazing, LED lighting, panel picking and interpolated camera presets. The generic model is not an OEM or VIN-specific digital twin. The sidebar has an icon rail, searchable groups, animated active marker, and an overlay mobile drawer; these changes require no new data services.\n
+Studio 3.2 updates the dashboard itself: the previous abstract sculpture on the signed-in home screen is replaced by the actual interactive generic vehicle mesh, with compact quick links, visible release number and a mobile bottom navigation bar. Empty analytics do not draw misleading empty charts. All data-entry screens retain their existing controls and database.

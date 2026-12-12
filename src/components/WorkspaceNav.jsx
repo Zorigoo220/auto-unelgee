@@ -79,7 +79,7 @@ export function WorkspaceNav({nav,langToggle}){
     {!sections.length&&<p className="nav-no-results">{mn?'Цэс олдсонгүй.':'No matching menu.'}</p>}
    </nav>
    <footer className="nav-footer">
-    <div className="nav-user"><span className="nav-avatar">{name.slice(0,1).toUpperCase()||'A'}</span><div className="nav-user-copy"><strong title={name}>{name}</strong><span>{t('role_'+role)}</span></div></div>
+    <div className="nav-user"><span className="nav-avatar">{name.slice(0,1).toUpperCase()||'A'}</span><div className="nav-user-copy"><strong title={name}>{name}</strong><span>{t('role_'+role)} · Studio 3.2</span></div></div>
     <div className="nav-footer-actions">{langToggle}<button className="btn small nav-logout" onClick={signOut} title={t('logout')}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4H5v16h7m-2-8h11m-4-4 4 4-4 4"/></svg><span>{t('logout')}</span></button></div>
    </footer>
   </aside>
@@ -90,6 +90,17 @@ export function WorkspaceTopbar({nav}){
  const current=entries.flatMap(g=>g.items).find(([url,, ,perm])=>(!perm||can[perm])&&routeMatch(loc.pathname,url))
  return <header className="workspace-topbar workspace-topbar-v2 no-print">
    <div className="topbar-start"><button className="nav-icon mobile-nav-trigger" aria-controls="workspace-nav" aria-expanded={nav.open} onClick={()=>nav.setOpen(v=>!v)} aria-label={mn?'Цэс нээх':'Open menu'}><MenuIcon/></button><div className="topbar-crumb"><span>{mn?'Ажлын орон зай':'Workspace'}</span><span aria-hidden="true">/</span><strong>{current?label(t,lang,current[2]):t('app_name')}</strong></div></div>
-   <div className="row gap topbar-end"><AppearanceControls/></div>
+   <div className="row gap topbar-end"><span className="build-label" title={import.meta.env.VITE_BUILD_SHA||'Local build'}>3.2</span><AppearanceControls/></div>
  </header>
+}
+
+export function MobileDock({nav}){
+ const {t,lang}=useI18n(),{can}=useAuth(),loc=useLocation(),mn=lang==='mn'
+ // Keep the bottom bar out of data-entry screens and printable report views.
+ if(/^\/cases\/[^/]+(?:\/edit)?$/.test(loc.pathname)||/^\/reports\/[^/]+(?:\/edit)?$/.test(loc.pathname))return null
+ const items=[['/','dashboard',mn?'Самбар':'Home'],['/cases','cases',mn?'Хэргүүд':'Cases'],...(can.createCase?[['/cases/new','plus',mn?'Шинэ':'New']]:[['/tools','tools',mn?'Тооцоо':'Tools']]),['/reports','reports',mn?'Тайлан':'Reports']]
+ return <nav className="mobile-dock no-print" aria-label={mn?'Шуурхай цэс':'Quick navigation'}>
+ {items.map(([url,icon,text])=><NavLink key={url} to={url} end={url==='/'||url==='/cases'} className={()=>'dock-link'+(routeMatch(loc.pathname,url)?' dock-active':'')}><LineIcon name={icon}/><span>{text}</span></NavLink>)}
+ <button type="button" className={'dock-link'+(nav.open?' dock-active':'')} aria-expanded={nav.open} aria-controls="workspace-nav" onClick={()=>nav.setOpen(v=>!v)}><MenuIcon/><span>{mn?'Цэс':'More'}</span></button>
+ </nav>
 }

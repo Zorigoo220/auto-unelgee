@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_BUILD_SHA: ${{ github.sha }}
       - name: Add deployment version marker
         run: |
           touch dist/.nojekyll

@@ -17,7 +17,7 @@ import Workspace from './pages/Workspace'
 import PartsCatalog from './pages/PartsCatalog'
 import MarketBank from './pages/MarketBank'
 import { useAppearance } from './lib/appearance'
-import { WorkspaceNav,WorkspaceTopbar,useNavigation } from './components/WorkspaceNav'
+import { WorkspaceNav,WorkspaceTopbar,MobileDock,useNavigation } from './components/WorkspaceNav'
 const VehicleStudio=lazy(()=>import('./pages/VehicleStudio'))
 
 function LangToggle() {
@@ -55,7 +55,7 @@ export default function App() {
   }
 
   return (
-    <div className={'shell workspace-shell'+(nav.collapsed?' rail-collapsed':'')+(nav.open?' drawer-active':'')}>
+    <div className={'shell workspace-shell'+(nav.collapsed?' rail-collapsed':'')+(nav.open?' drawer-active':'')+(/^\/(cases|reports)\/[^/]+/.test(location.pathname)?'':' has-mobile-dock')}>
       <WorkspaceNav nav={nav} langToggle={<LangToggle/>}/>
       <main className="content">
         <WorkspaceTopbar nav={nav}/>
@@ -82,6 +82,7 @@ export default function App() {
         </Suspense>
         </div>
       </main>
+      <MobileDock nav={nav}/>
     </div>
   )
 }
