@@ -158,3 +158,19 @@ table.kv td:first-child { color: var(--text-2); } table.kv td:last-child { text-
   body { font-size: 11.5px; }
   .kpi.hero { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+@media screen {
+.shell { grid-template-columns:210px minmax(0,1fr); }
+.sidebar { padding:14px 10px; gap:10px; overflow-y:auto; }
+.sidebar nav a { padding:7px 9px; }
+.content { padding:18px; }
+.page { max-width:1500px; }
+.card { padding:12px; margin-bottom:12px; }
+.card.table-wrap { padding:0; }
+th,td { padding:6px 8px; }
+.kpi { padding:10px 12px; }
+.grid2,.grid3 { gap:10px; }
+input[type=checkbox] { width:auto; }
+.nav-heading { font-size:11px; font-weight:600; color:var(--text-2); padding:8px 9px 2px; }
+@media(max-width:900px){ .shell { grid-template-columns:1fr; } .content { padding:12px; } }
+}
