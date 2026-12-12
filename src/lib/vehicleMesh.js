@@ -53,7 +53,7 @@ function side(x,t,sign){
  const {shoulder,width}=bodyAt(x),bottom=Math.min(archY(x),shoulder-.035)
  const y=mix(bottom,shoulder,t)
  const rocker=.077*(1-t)**2,crease=.034*Math.sin(PI*t)**2
- const arch=.016*Math.exp(-((y-bottom)/.045)**2)*smooth(clamp((bottom-.215)/.18,0,1))
+ const arch=.016*Math.exp(-(((y-bottom)/.045)**2))*smooth(clamp((bottom-.215)/.18,0,1))
  return [x,y,sign*(width-rocker-crease+arch)]
 }
 function deck(x,t,sign){
