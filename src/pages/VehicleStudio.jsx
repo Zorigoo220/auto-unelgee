@@ -3,6 +3,7 @@ import {useI18n} from '../lib/i18n'
 import {useAppearance} from '../lib/appearance'
 import {PANELS,DEFAULT_ORBIT,orbitBy,zoomBy,panelById} from '../lib/studio'
 import VehicleCanvas from '../components/VehicleCanvas'
+import RecoveryBoundary from '../components/RecoveryBoundary'
 import {FINISHES,VIEWS} from '../lib/vehicleMesh'
 
 export function VehicleInspector({onAdd,embedded=false}){
@@ -14,7 +15,7 @@ export function VehicleInspector({onAdd,embedded=false}){
  return <div className={'vehicle-inspector '+(embedded?'inspector-embedded':'')}>
    <div className="studio-stage">
      <div className="stage-top"><div className="studio-eyebrow">EV FASTBACK / DESIGN STUDIO</div><div className="stage-badge">{mn?'Лавлах загвар':'Reference model'}</div></div>
-     <VehicleCanvas material={material} panel={panel} orbit={orbit} onOrbit={setOrbit} onPanel={pick} onInteract={()=>setSpin(false)} spin={motion&&spin} lights={lights} studio={studio} label={mn?'Эргүүлж болох орчин үеийн 3D кузов':'Rotatable modern generic EV fastback'}/>
+     <RecoveryBoundary vehicle><VehicleCanvas material={material} panel={panel} orbit={orbit} onOrbit={setOrbit} onPanel={pick} onInteract={()=>setSpin(false)} spin={motion&&spin} lights={lights} studio={studio} label={mn?'Эргүүлж болох орчин үеийн 3D кузов':'Rotatable modern generic EV fastback'}/></RecoveryBoundary>
      <div className="stage-bottom"><span>{mn?'Чирж эргүүлэх · хэсэг дээр дарах':'Drag to orbit · tap to select'}</span><span>REALTIME / WEBGL</span></div>
    </div>
    <div className="vehicle-viewbar no-print">

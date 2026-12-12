@@ -1,20 +1,21 @@
-import {useState,lazy,Suspense} from 'react'
+import {useState} from 'react'
 import {Link} from 'react-router-dom'
 import {useI18n} from '../lib/i18n'
 import {useAuth} from '../lib/auth'
 import {useAppearance} from '../lib/appearance'
 import {LineIcon} from './Appearance'
-const VehicleCanvas=lazy(()=>import('./VehicleCanvas'))
+import VehicleCanvas from './VehicleCanvas'
+import RecoveryBoundary from './RecoveryBoundary'
 const INITIAL={yaw:.86,pitch:.21,zoom:1.08}
 export default function StudioHero(){
  const {t,lang}=useI18n(),{can}=useAuth(),{motion}=useAppearance(),mn=lang==='mn'
  const [orbit,setOrbit]=useState(INITIAL),[spin,setSpin]=useState(true),[material,setMaterial]=useState(0)
  return <section className="drive-hero no-print">
    <div className="drive-visual">
-     <div className="drive-overline"><span>DESIGN STUDIO</span><span>03.2 / LIVE 3D</span></div>
-     <Suspense fallback={<div className="drive-loading">{mn?'3D загвар ачаалж байна…':'Loading 3D model…'}</div>}>
+     <div className="drive-overline"><span>DESIGN STUDIO</span><span>03.3 / LIVE 3D</span></div>
+     <RecoveryBoundary vehicle>
        <VehicleCanvas orbit={orbit} material={material} spin={motion&&spin} onInteract={()=>setSpin(false)} onOrbit={setOrbit} panel={0} lights label={mn?'Эргүүлж үзэх 3D автомашины лавлах загвар':'Interactive 3D vehicle reference'}/>
-     </Suspense>
+     </RecoveryBoundary>
      <div className="drive-bottom">
        <span className="drive-caption">{mn?'Ерөнхий кузовын лавлах':'Generic body reference'}</span>
        <div className="drive-controls">

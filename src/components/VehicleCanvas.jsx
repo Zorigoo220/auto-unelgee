@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {useAppearance} from '../lib/appearance'
+import {VehicleFallback} from './RecoveryBoundary'
 import {buildVehicleMesh,cameraMatrix,meshVertex,meshFragment} from '../lib/vehicleMesh'
 import {DEFAULT_ORBIT,panelById,orbitBy,zoomBy} from '../lib/studio'
 const paint=[[.69,.74,.8],[.115,.14,.19],[.91,.91,.87],[.075,.19,.32],[.64,.49,.33]]
@@ -8,6 +9,7 @@ function shader(gl,type,source){
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const e=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(e||'shader')}
  return s
 }
+let meshCache
 function renderer(canvas){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:false,powerPreference:'low-power'})
  if(!gl)throw Error('WebGL unavailable')
@@ -20,12 +22,12 @@ function renderer(canvas){
   const pos=gl.getAttribLocation(p,'a_pos'),normal=gl.getAttribLocation(p,'a_normal')
   gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(normal)
   const u=Object.fromEntries(['matrix','eye','base','material','panel','selected','pick','lights','studio'].map(k=>[k,gl.getUniformLocation(p,'u_'+k)]))
-  for(const group of buildVehicleMesh()){
+  for(const group of (meshCache ||= buildVehicleMesh())){
    const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,group.vertices,gl.STATIC_DRAW)
    buffers.push({buffer,count:group.vertices.length/6,material:group.material,panel:group.panel})
   }
   return {gl,draw(orbit,{material,panel,lights,studio},pick=false){
-   if(gl.isContextLost())return
+   if(gl.isContextLost())throw Error('WebGL context lost')
    const {matrix,eye}=cameraMatrix(orbit,canvas.width/Math.max(1,canvas.height))
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clearColor(...(pick?[0,0,0,1]:studio?[.25,.28,.33,1]:[.055,.065,.08,1]));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -49,10 +51,13 @@ export default function VehicleCanvas({orbit=DEFAULT_ORBIT,onOrbit,onPanel,onInt
  useEffect(()=>{schedule.current?.()},[spin,material,panel,lights,studio,motion])
  useEffect(()=>{
   const el=canvas.current;if(!el)return
-  let raf=0,last=0,visible=true,disposed=false,ro,io
+  let raf=0,last=0,visible=true,disposed=false,ro,io,firstFrame=true
   function draw(){
    if(!engine.current||!visible||document.hidden||disposed)return
-   engine.current.draw(current.current,props.current)
+   try{
+    engine.current.draw(current.current,props.current)
+    if(firstFrame){const code=engine.current.gl.getError();if(code!==engine.current.gl.NO_ERROR)throw Error('WebGL draw error '+code);firstFrame=false;el.dataset.rendered='true';setStatus('ready')}
+   }catch(e){console.warn('3D rendering fallback',e);engine.current?.dispose();engine.current=null;setStatus('unavailable')}
   }
   function tick(now){
    raf=0
@@ -63,21 +68,21 @@ export default function VehicleCanvas({orbit=DEFAULT_ORBIT,onOrbit,onPanel,onInt
    for(const k of ['yaw','pitch','zoom'])current.current[k]+=(target.current[k]-current.current[k])*a
    if(near(current.current,target.current))current.current={...target.current}
    draw()
-   if(p.spin||!near(current.current,target.current))raf=requestAnimationFrame(tick);else last=0
+   if(engine.current&&(p.spin||!near(current.current,target.current)))raf=requestAnimationFrame(tick);else last=0
   }
   function wake(){if(!raf&&!disposed&&visible&&!document.hidden){last=0;raf=requestAnimationFrame(tick)}}
   schedule.current=wake
   function resize(){
    const r=el.getBoundingClientRect()
    if(!r.width||!r.height)return
-   const scale=Math.min(window.devicePixelRatio||1,1.65,1260/r.width,760/r.height)
+   const scale=Math.min(window.devicePixelRatio||1,1.25,1000/r.width,600/r.height)
    const w=Math.max(2,Math.round(r.width*scale)),h=Math.max(2,Math.round(r.height*scale))
    if(el.width!==w||el.height!==h){el.width=w;el.height=h}wake()
   }
   function visibility(){if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0}else wake()}
   const lost=e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0;engine.current=null;setStatus('unavailable')}
-  const restored=()=>{try{engine.current=renderer(el);setStatus('ready');resize()}catch{setStatus('unavailable')}}
-  try{engine.current=renderer(el);setStatus('ready')}catch{setStatus('unavailable')}
+  const restored=()=>{try{firstFrame=true;engine.current=renderer(el);resize()}catch(e){console.warn('3D restore fallback',e);setStatus('unavailable')}}
+  try{engine.current=renderer(el)}catch(e){console.warn('3D setup fallback',e);setStatus('unavailable')}
   el.addEventListener('webglcontextlost',lost);el.addEventListener('webglcontextrestored',restored)
   document.addEventListener('visibilitychange',visibility)
   if(typeof ResizeObserver!=='undefined'){ro=new ResizeObserver(resize);ro.observe(el)}else window.addEventListener('resize',resize)
@@ -109,8 +114,7 @@ export default function VehicleCanvas({orbit=DEFAULT_ORBIT,onOrbit,onPanel,onInt
   const el=e.currentTarget,r=el.getBoundingClientRect(),pixel=new Uint8Array(4),g=engine.current
   const x=Math.max(0,Math.min(el.width-1,Math.floor((e.clientX-r.left)/r.width*el.width)))
   const y=Math.max(0,Math.min(el.height-1,Math.floor((r.bottom-e.clientY)/r.height*el.height)))
-  g.draw(current.current,props.current,true);g.gl.readPixels(x,y,1,1,g.gl.RGBA,g.gl.UNSIGNED_BYTE,pixel);g.draw(current.current,props.current)
-  if(panelById(pixel[0]))props.current.onPanel?.(pixel[0])
+  try{g.draw(current.current,props.current,true);g.gl.readPixels(x,y,1,1,g.gl.RGBA,g.gl.UNSIGNED_BYTE,pixel);g.draw(current.current,props.current);if(panelById(pixel[0]))props.current.onPanel?.(pixel[0])}catch(e){console.warn('3D selection fallback',e);setStatus('unavailable')}
  }
  function cancel(){if(drag.current){drag.current=null;props.current.onOrbit?.({...target.current})}}
  // Trackpad/wheel zoom only when the viewer has focus, preserving normal page scrolling.
@@ -123,6 +127,6 @@ export default function VehicleCanvas({orbit=DEFAULT_ORBIT,onOrbit,onPanel,onInt
  }
  return <div className={'studio-canvas vehicle-canvas mesh-viewer '+(status==='ready'?'studio-ready':'')}>
   <canvas ref={canvas} className="studio-webgl" tabIndex={0} role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel} onKeyDown={key}/>
-  {status!=='ready'&&<div className="studio-unavailable">WebGL · {status==='loading'?'…':'Unavailable'}</div>}
+  {status!=='ready'&&<VehicleFallback loading={status==='loading'}/>}
  </div>
 }

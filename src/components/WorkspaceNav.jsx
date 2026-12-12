@@ -79,7 +79,7 @@ export function WorkspaceNav({nav,langToggle}){
     {!sections.length&&<p className="nav-no-results">{mn?'Цэс олдсонгүй.':'No matching menu.'}</p>}
    </nav>
    <footer className="nav-footer">
-    <div className="nav-user"><span className="nav-avatar">{name.slice(0,1).toUpperCase()||'A'}</span><div className="nav-user-copy"><strong title={name}>{name}</strong><span>{t('role_'+role)} · Studio 3.2</span></div></div>
+    <div className="nav-user"><span className="nav-avatar">{name.slice(0,1).toUpperCase()||'A'}</span><div className="nav-user-copy"><strong title={name}>{name}</strong><span>{t('role_'+role)} · Studio 3.3</span></div></div>
     <div className="nav-footer-actions">{langToggle}<button className="btn small nav-logout" onClick={signOut} title={t('logout')}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 4H5v16h7m-2-8h11m-4-4 4 4-4 4"/></svg><span>{t('logout')}</span></button></div>
    </footer>
   </aside>
@@ -90,7 +90,7 @@ export function WorkspaceTopbar({nav}){
  const current=entries.flatMap(g=>g.items).find(([url,, ,perm])=>(!perm||can[perm])&&routeMatch(loc.pathname,url))
  return <header className="workspace-topbar workspace-topbar-v2 no-print">
    <div className="topbar-start"><button className="nav-icon mobile-nav-trigger" aria-controls="workspace-nav" aria-expanded={nav.open} onClick={()=>nav.setOpen(v=>!v)} aria-label={mn?'Цэс нээх':'Open menu'}><MenuIcon/></button><div className="topbar-crumb"><span>{mn?'Ажлын орон зай':'Workspace'}</span><span aria-hidden="true">/</span><strong>{current?label(t,lang,current[2]):t('app_name')}</strong></div></div>
-   <div className="row gap topbar-end"><span className="build-label" title={import.meta.env.VITE_BUILD_SHA||'Local build'}>3.2</span><AppearanceControls/></div>
+   <div className="row gap topbar-end"><span className="build-label" title={import.meta.env.VITE_BUILD_SHA||'Local build'}>3.3</span><AppearanceControls/></div>
  </header>
 }
 

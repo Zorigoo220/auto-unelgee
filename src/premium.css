@@ -421,3 +421,13 @@
  }
 }
 @media print {.mobile-dock,.drive-hero,.quick-links,.build-label {display:none!important}}
+
+@media screen {
+ .vehicle-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:#151c27;color:#b8c7d8;overflow:hidden;text-align:center;font-size:11px;padding:9px;z-index:1}
+ .vehicle-fallback img{width:100%;height:100%;object-fit:contain;min-height:0}
+ .vehicle-fallback span{position:absolute;left:8px;right:8px;bottom:8px;text-shadow:0 1px 5px #111}
+ .studio-stage>.vehicle-fallback{position:relative;min-height:240px;aspect-ratio:2/1}
+ .drive-visual>.vehicle-fallback{position:relative;min-height:185px;aspect-ratio:1.9/1}
+ .recovery-panel{max-width:580px;margin:20px auto;padding:18px!important}
+ .recovery-panel h2{font-size:17px}
+}

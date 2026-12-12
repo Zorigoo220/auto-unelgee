@@ -230,10 +230,10 @@ export function cameraMatrix(orbit,aspect){
  for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)matrix[col*4+row]+=proj[k*4+row]*view[col*4+k]
  return {matrix,eye}
 }
-export const meshVertex='attribute vec3 a_pos,a_normal;uniform mat4 u_matrix;varying vec3 v_pos,v_n;void main(){v_pos=a_pos;v_n=a_normal;gl_Position=u_matrix*vec4(a_pos,1.0);}'
+export const meshVertex='attribute vec3 a_pos,a_normal;uniform mat4 u_matrix;varying mediump vec3 v_pos,v_n;void main(){v_pos=a_pos;v_n=a_normal;gl_Position=u_matrix*vec4(a_pos,1.0);}'
 export const meshFragment=String.raw`
 precision mediump float;
-varying vec3 v_pos,v_n;
+varying mediump vec3 v_pos,v_n;
 uniform vec3 u_eye,u_base;
 uniform float u_material,u_panel,u_selected,u_pick,u_lights,u_studio;
 float sat(float x){return clamp(x,0.,1.);}
@@ -241,7 +241,7 @@ vec3 environment(vec3 r){
  vec3 c=mix(vec3(.045,.052,.065),vec3(.28,.33,.40),smoothstep(-.7,.95,r.y));
  c+=vec3(1.6,1.68,1.8)*pow(max(0.,dot(r,normalize(vec3(-.45,.86,.35)))),19.);
  c+=vec3(1.25,1.32,1.45)*pow(max(0.,dot(r,normalize(vec3(.57,.76,-.36)))),29.);
- c+=vec3(.68,.75,.84)*exp(-pow((r.y-.30)*14.,2.))*(.32+.68*smoothstep(-.6,.5,r.z));
+ c+=vec3(.68,.75,.84)*exp(-pow(abs((r.y-.30)*14.),2.))*(.32+.68*smoothstep(-.6,.5,r.z));
  c+=vec3(.35,.38,.42)*pow(max(0.,dot(r,normalize(vec3(-.82,.29,-.40)))),9.);
  return c;
 }
@@ -264,8 +264,8 @@ void main(){
  else if(m<6.5){c=vec3(.36,.018,.026)+u_lights*vec3(1.35,.055,.04)+e*.04;}
  else if(m<7.5){c=vec3(.32,.07,.025)*(.5+.5*key);}
  else if(m<8.5){
-  float shadow=exp(-pow(v_pos.x/2.15,4.)-pow(v_pos.z/.89,2.));
-  float contact=exp(-pow((abs(v_pos.x)-1.46)/.40,2.)-pow((abs(v_pos.z)-.90)/.20,2.));
+  float shadow=exp(-pow(abs(v_pos.x/2.15),4.)-pow(abs(v_pos.z/.89),2.));
+  float contact=exp(-pow(abs((abs(v_pos.x)-1.46)/.40),2.)-pow(abs((abs(v_pos.z)-.90)/.20),2.));
   float haze=exp(-length(v_pos.xz)*.095);
   c=mix(vec3(.024,.030,.041),vec3(.14,.16,.19),haze);
   if(u_studio>.5)c=mix(vec3(.17,.19,.23),vec3(.42,.46,.52),haze);

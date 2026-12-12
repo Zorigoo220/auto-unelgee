@@ -18,7 +18,8 @@ import PartsCatalog from './pages/PartsCatalog'
 import MarketBank from './pages/MarketBank'
 import { useAppearance } from './lib/appearance'
 import { WorkspaceNav,WorkspaceTopbar,MobileDock,useNavigation } from './components/WorkspaceNav'
-const VehicleStudio=lazy(()=>import('./pages/VehicleStudio'))
+import VehicleStudio from './pages/VehicleStudio'
+import RecoveryBoundary from './components/RecoveryBoundary'
 
 function LangToggle() {
   const { lang, setLang } = useI18n()
@@ -60,6 +61,7 @@ export default function App() {
       <main className="content">
         <WorkspaceTopbar nav={nav}/>
         <div className="route-surface" ref={surface}>
+        <RecoveryBoundary key={location.pathname}>
         <Suspense fallback={<div className="page">{t('loading')}</div>}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -80,6 +82,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
         </Suspense>
+        </RecoveryBoundary>
         </div>
       </main>
       <MobileDock nav={nav}/>
