@@ -46,3 +46,6 @@ npm run build
 
 ## Studio appearance (free, local rendering)
 Obsidian, Titanium and Crystal themes, compact workspace navigation, and optional procedural WebGL material animation on login and dashboard. Motion can be disabled on the current device; OS reduced-motion is respected. The 3D vehicle studio is a generic procedural fastback model with orbit, zoom and panel selection, not a manufacturer/VIN-specific model. Appraisers may add the selected panel name to a repair estimate; prices and actual damage remain manual. All rendering is local; no third-party model assets or paid APIs. A4 reports retain the existing white print styling. Unsupported WebGL devices show a fallback and the panel list remains usable. 
+
+
+Studio 3.1 replaces the reference vehicle ray-march with an original curved mesh fastback and real surface normals, multi-spoke wheels, glazing, LED lighting, panel picking and interpolated camera presets. The generic model is not an OEM or VIN-specific digital twin. The sidebar has an icon rail, searchable groups, animated active marker, and an overlay mobile drawer; these changes require no new data services.\n

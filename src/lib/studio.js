@@ -13,7 +13,7 @@ export const PANELS=[
 ]
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 export const DEFAULT_ORBIT={yaw:0.8,pitch:0.28,zoom:1}
-export function orbitBy(orbit,dx,dy){return {...orbit,yaw:orbit.yaw+dx*.009,pitch:clamp(orbit.pitch+dy*.006,.06,1.28)}}
+export function orbitBy(orbit,dx,dy){return {...orbit,yaw:orbit.yaw+dx*.009,pitch:clamp(orbit.pitch+dy*.006,.06,1.42)}}
 export function zoomBy(orbit,amount){return {...orbit,zoom:clamp(orbit.zoom+amount,.78,1.65)}}
 export const panelById=id=>PANELS.find(p=>p.id===id)||null
 

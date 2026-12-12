@@ -8,7 +8,7 @@ test('all panel picking IDs are distinct, nonzero and byte-safe',()=>{
  assert.equal(panelById(1).en,'Hood')
 })
 test('orbit and zoom clamp at limits',()=>{
- assert.equal(orbitBy(DEFAULT_ORBIT,0,100000).pitch,1.28)
+ assert.equal(orbitBy(DEFAULT_ORBIT,0,100000).pitch,1.42)
  assert.equal(orbitBy(DEFAULT_ORBIT,0,-100000).pitch,.06)
  assert.equal(zoomBy(DEFAULT_ORBIT,100).zoom,1.65)
  assert.equal(zoomBy(DEFAULT_ORBIT,-100).zoom,.78)
