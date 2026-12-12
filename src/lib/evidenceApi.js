@@ -1,8 +1,9 @@
 import { supabase } from './supabase'
 import { normalizeVin,isStandardVin } from './workspace'
-import { clean, historicalComps, liveComps, day, catalogItem } from './evidence'
-export async function integration(action,payload={}) {
-  const {data,error}=await supabase.functions.invoke('estimator-integrations',{body:{action,...payload}})
+import { clean, historicalComps, day, catalogItem } from './evidence'
+import { quoteItem, findQuotes } from './freeEvidence'
+async function vinProxy(vin) {
+  const {data,error}=await supabase.functions.invoke('estimator-integrations',{body:{action:'vin',vin}})
   if(error)throw new Error('INTEGRATION_UNAVAILABLE')
   if(!data?.ok)throw new Error(data?.code || 'INTEGRATION_UNAVAILABLE')
   return data
@@ -18,7 +19,7 @@ export async function decodeVin(value) {
     if(!res.ok)throw Error('VIN_UNAVAILABLE')
     record=(await res.json()).Results?.[0]
   }catch{
-    record=(await integration('vin',{vin})).record
+    record=(await vinProxy(vin)).record
   }finally{clearTimeout(timer)}
   if(!record||!clean(record.Make)||!clean(record.Model))throw Error('VIN_NOT_FOUND')
   return {make:clean(record.Make),model:clean(record.Model),model_year:clean(record.ModelYear),trim:clean(record.Trim),engine_cc:Number(record.DisplacementCC)>0?Math.round(Number(record.DisplacementCC)):null,body:clean(record.BodyClass),plant_country:clean(record.PlantCountry),fuel:clean(record.FuelTypePrimary),errorCode:clean(record.ErrorCode),errorText:clean(record.ErrorText)}
@@ -39,7 +40,13 @@ export async function findHistory(vehicle,excludeId,asOf) {
   if(error)throw error
   return historicalComps(data||[],vehicle,excludeId,date)
 }
-export async function findLive(vehicle) {
-  const data=await integration('market',{make:clean(vehicle.make),model:clean(vehicle.model),year:Number(vehicle.manufacture_year)||null})
-  return liveComps(data.listings,vehicle)
+export async function readMarketBank() {
+  const {data,error}=await supabase.from('settings').select('value,updated_at').eq('key','market_bank').maybeSingle()
+  if(error)throw error
+  const raw=Array.isArray(data?.value?.items)?data.value.items:[]
+  return {items:raw.map(r=>quoteItem(r)).filter(Boolean),version:data?.updated_at||null}
+}
+export async function findBank(vehicle,asOf) {
+  const {items}=await readMarketBank()
+  return findQuotes(items,vehicle,asOf)
 }

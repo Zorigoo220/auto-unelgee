@@ -8,7 +8,7 @@ export const day = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &
 export const sameVehicle = (a,b) => !!matchText(a.make) && !!matchText(a.model) && matchText(a.make)===matchText(b.make) && matchText(a.model)===matchText(b.model)
 export const historyPrefix = '[ARCHIVE]'
 export function compKey(r) {
-  return JSON.stringify([matchText(r.source).replace(/^\[archive\]\s+[^|]*\|\s*/,''),finite(r.year),finite(r.mileage),finite(r.price)])
+  return JSON.stringify([matchText(r.source).replace(/^\[(archive|bank)\]\s+[^|]*\|\s*/,''),finite(r.year),finite(r.mileage),finite(r.price)])
 }
 export function uniqueComps(rows) {
   const seen = new Set()
@@ -17,7 +17,7 @@ export function uniqueComps(rows) {
 export function historicalComps(reports,vehicle,excludeId,asOf) {
   const cutoff = new Date(Date.parse(asOf)-180*86400000).toISOString().slice(0,10)
   return uniqueComps(reports.filter(r=>r.id!==excludeId && r.status==='final' && sameVehicle(r.cases||{},vehicle) && day(r.valuation_date)>=cutoff && day(r.valuation_date)<=asOf)
-    .flatMap(r=>(r.comparables||[]).filter(c=>positive(c.price)&&clean(c.source)&&!clean(c.source).startsWith(historyPrefix)).map(c=>({
+    .flatMap(r=>(r.comparables||[]).filter(c=>positive(c.price)&&clean(c.source)&&!/^\[(ARCHIVE|BANK)\]/i.test(clean(c.source))).map(c=>({
       description:clean(c.description)||[r.cases.make,r.cases.model].join(' '),
       year:finite(c.year)??'',mileage:finite(c.mileage)??'',price:Number(c.price),
       source:historyPrefix+' '+r.report_no+' '+r.valuation_date+' | '+clean(c.source),
