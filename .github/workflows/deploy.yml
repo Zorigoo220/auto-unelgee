@@ -4,23 +4,57 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
-concurrency: { group: pages, cancel-in-progress: true }
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build && touch dist/.nojekyll
-      - name: Publish dist to gh-pages branch
+      - run: npm run build
+      - name: Add deployment version marker
         run: |
-          cd dist
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -q -m "Deploy ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          touch dist/.nojekyll
+          node -e 'const fs=require("fs"); fs.writeFileSync("dist/version.json", JSON.stringify({commit:process.env.GITHUB_SHA,build:process.env.GITHUB_RUN_ID})+"\n")'
+          test -s dist/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy directly to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify public deployment
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -eu
+          for attempt in $(seq 1 18); do
+            if curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "${PAGE_URL%/}/version.json?commit=${GITHUB_SHA}&attempt=${attempt}" -o /tmp/pages-version.json && node -e 'const v=require("/tmp/pages-version.json"); if(v.commit!==process.env.GITHUB_SHA) process.exit(1); console.log(v)' && curl --fail --silent --show-error --location --max-time 15 "${PAGE_URL%/}/?commit=${GITHUB_SHA}" -o /tmp/pages-index.html && grep -q 'id="root"' /tmp/pages-index.html; then
+              echo "Public deployment verified: ${GITHUB_SHA}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Public site has not returned the expected build marker.'
+          exit 1
