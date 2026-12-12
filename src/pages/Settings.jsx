@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useI18n } from '../lib/i18n'
-import { DEFAULT_PARAMS, CONDITIONS } from '../lib/valuation'
+import { validWeights, weightMessage, DEFAULT_PARAMS, CONDITIONS } from '../lib/valuation'
 import { Field, Section } from '../components/ui'
 
 const NUM_KEYS = [
@@ -40,6 +40,10 @@ export default function Settings() {
 
   async function save() {
     const v = { ...val }
+    if ([v.weight_market, v.weight_cost].some(x => x == null || String(x).trim() === '') ||
+        !validWeights({weight_market:Number(v.weight_market), weight_cost:Number(v.weight_cost)})) {
+      return setMsg({ type: 'error', text: weightMessage(lang) })
+    }
     NUM_KEYS.forEach((k) => { v[k] = Number(v[k]) })
     CONDITIONS.forEach((c) => { v.condition_factors[c] = Number(v.condition_factors[c]) })
     const r1 = await supabase.from('settings').upsert({ key: 'valuation', value: v, updated_at: new Date().toISOString() })

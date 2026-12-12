@@ -57,3 +57,14 @@ test('full valuation combines market and cost, subtracts repairs, rounds to 1000
   assert.equal(v.finalValue, expected)
   assert.equal(v.stats.adjusted.n, 2)
 })
+
+test('invalid weights cannot produce a zero-valued report', () => {
+  const input = { vehicle:{manufacture_year:2020,mileage:50000}, report:{new_price:60000000,valuation_date:'2026-01-01'}, comparables:[{year:2020,mileage:50000,price:35000000}] }
+  for (const [weight_market,weight_cost] of [[0,0],[-1,2],[NaN,1],[Infinity,1],[null,1]]) {
+    const v = computeValuation({...input,params:{weight_market,weight_cost}})
+    assert.equal(v.invalidWeights,true)
+    assert.equal(v.finalValue,null)
+  }
+  assert.equal(computeValuation({...input,params:{weight_market:1,weight_cost:0}}).finalValue,35000000)
+  assert.equal(computeValuation(input).finalValue,34492000)
+})
