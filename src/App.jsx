@@ -62,7 +62,7 @@ export default function App() {
         <div className="sidebar-foot">
           <LangToggle />
           <div className="who">
-            <strong>{profile.full_name || profile.email}</strong>
+            <strong>{profile.full_name || session.user.email || profile.email}</strong>
             <span className="badge">{t('role_' + role)}</span>
           </div>
           <button className="btn ghost small" onClick={signOut}>{t('logout')}</button>

@@ -6,7 +6,8 @@ import { Field, Section } from '../components/ui'
 
 export default function Account() {
   const { t, lang } = useI18n()
-  const { profile, role } = useAuth()
+  const { session, profile, role } = useAuth()
+  const loginEmail = session.user.email || profile?.email
   const tr = (mn, en) => lang === 'mn' ? mn : en
   const [email, setEmail] = useState('')
   const [current, setCurrent] = useState('')
@@ -45,8 +46,8 @@ export default function Account() {
   return (
     <div className="page">
       <h2>{t('nav_account')}</h2>
-      <Section title={profile?.full_name || profile?.email}>
-        <p>{profile?.email} · <span className="badge">{t('role_' + role)}</span></p>
+      <Section title={profile?.full_name || loginEmail}>
+        <p>{loginEmail} · <span className="badge">{t('role_' + role)}</span></p>
       </Section>
       <Section title={tr('Бүртгэлийн хамгаалалт', 'Account security')}>
         <Field label={tr('Одоогийн нууц үг', 'Current password')}><input type={show?'text':'password'} autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)} /></Field>

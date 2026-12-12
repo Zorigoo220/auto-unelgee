@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useI18n, fmtMoney } from '../lib/i18n'
@@ -13,6 +13,10 @@ const strip = (rows, keys) => rows.map((r) => Object.fromEntries(keys.map((k) =>
 
 export default function ReportEditor() {
   const { id } = useParams()
+  return <ReportEditorForm key={id} id={id} />
+}
+
+function ReportEditorForm({ id }) {
   const nav = useNavigate()
   const { t, lang } = useI18n()
   const { can } = useAuth()
@@ -20,16 +24,43 @@ export default function ReportEditor() {
   const [vehicle, setVehicle] = useState(null)
   const [comps, setComps] = useState([])
   const [repairs, setRepairs] = useState([])
+  const [loadError, setLoadError] = useState(null)
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
+  const mounted = useRef(false)
 
   useEffect(() => {
-    supabase.from('reports').select('*, cases(*)').eq('id', id).single().then(({ data }) => {
-      if (!data) return
-      setVehicle(data.cases); const r = { ...data }; delete r.cases; setReport(r)
-    })
-    supabase.from('comparables').select('*').eq('report_id', id).order('created_at').then(({ data }) => setComps(data?.length ? data : [blankComp()]))
-    supabase.from('repair_items').select('*').eq('report_id', id).order('created_at').then(({ data }) => setRepairs(data?.length ? data : []))
+    let cancelled = false
+    mounted.current = true
+
+    async function load() {
+      try {
+        const [reportResult, compResult, repairResult] = await Promise.all([
+          supabase.from('reports').select('*, cases(*)').eq('id', id).single(),
+          supabase.from('comparables').select('*').eq('report_id', id).order('created_at'),
+          supabase.from('repair_items').select('*').eq('report_id', id).order('created_at'),
+        ])
+        if (cancelled) return
+        const error = reportResult.error || compResult.error || repairResult.error
+        if (error || !reportResult.data?.cases || !Array.isArray(compResult.data) || !Array.isArray(repairResult.data)) {
+          setLoadError(error?.message || '')
+          return
+        }
+        const { cases, ...record } = reportResult.data
+        setVehicle(cases)
+        setComps(compResult.data.length ? compResult.data : [blankComp()])
+        setRepairs(repairResult.data)
+        setReport(record)
+      } catch (error) {
+        if (!cancelled) setLoadError(error?.message || '')
+      }
+    }
+
+    load()
+    return () => {
+      cancelled = true
+      mounted.current = false
+    }
   }, [id])
 
   const v = useMemo(() => report && vehicle && computeValuation({
@@ -38,6 +69,14 @@ export default function ReportEditor() {
     repairs: repairs.filter((r) => r.name),
   }), [report, vehicle, comps, repairs])
 
+  if (loadError !== null) {
+    const title = lang === 'mn' ? 'Тайлангийн мэдээллийг ачаалж чадсангүй.' : 'Could not load the report data.'
+    return (
+      <div className="page">
+        <div role="alert" className="alert error">{title}{loadError && ` ${loadError}`}</div>
+      </div>
+    )
+  }
   if (!report || !vehicle) return <div className="page">{t('loading')}</div>
   const locked = report.status === 'final' && !can.admin
 
@@ -66,13 +105,13 @@ export default function ReportEditor() {
     if (cRows.length) { const { error } = await supabase.from('comparables').insert(cRows); if (error) return fail(error) }
     const deletedRepairs = await supabase.from('repair_items').delete().eq('report_id', id)
     if (deletedRepairs.error) return fail(deletedRepairs.error)
-    const rRows = strip(repairs.filter((r) => r.name), ['category', 'name', 'qty', 'unit_price', 'labor_hours']).map((r) => ({ ...r, qty: r.qty ?? 1, unit_price: r.unit_price ?? 0, labor_hours: r.labor_hours ?? 0, report_id: id }))
+    const rRows = strip(repairs.filter((r) => r.name), ['category', 'name', 'qty', 'unit_price', 'labor_hours']).map((r) => ({ ...r, qty: r.qty ?? 0, unit_price: r.unit_price ?? 0, labor_hours: r.labor_hours ?? 0, report_id: id }))
     if (rRows.length) { const { error } = await supabase.from('repair_items').insert(rRows); if (error) return fail(error) }
     const { data, error } = await supabase.from('reports').update(upd).eq('id', id).select().single()
     if (error) return fail(error)
     if (final) await supabase.from('cases').update({ status: 'completed' }).eq('id', vehicle.id)
     setReport(data); setBusy(false); setMsg({ type: 'ok', text: t('saved') })
-    if (final) nav(`/reports/${id}`)
+    if (final && mounted.current) nav(`/reports/${id}`)
   }
   function fail(error) { setBusy(false); setMsg({ type: 'error', text: error.message }) }
 
@@ -87,7 +126,7 @@ export default function ReportEditor() {
         <Link className="btn" to={`/reports/${id}`}>{t('open_report')}</Link>
       </div>
 
-      <fieldset disabled={locked} className="plain">
+      <fieldset disabled={locked || busy} className="plain">
         <Section title={t('report')}>
           <div className="grid3">
             <Field label={t('valuation_date')}><input type="date" value={report.valuation_date || ''} onChange={setR('valuation_date')} /></Field>
